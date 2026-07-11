@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Spandan – Copy Protection Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh}
+
+/* ── layout ── */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:220px;background:#161b27;border-right:1px solid #1e2535;padding:24px 16px;flex-shrink:0;display:flex;flex-direction:column;gap:8px}
+.sidebar h2{color:#7c3aed;font-size:20px;font-weight:800;margin-bottom:16px;letter-spacing:-.5px}
+.sidebar a{display:block;padding:10px 14px;border-radius:10px;color:#94a3b8;font-size:14px;font-weight:500;text-decoration:none;transition:.2s}
+.sidebar a.active,.sidebar a:hover{background:#1e2535;color:#e2e8f0}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* ── header ── */
+header{background:linear-gradient(135deg,#7c3aed,#a855f7);padding:20px 32px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:20px;font-weight:700}
+header p{font-size:13px;opacity:.85;margin-top:2px}
+.badge{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);padding:4px 12px;border-radius:99px;font-size:12px;font-weight:600}
+
+/* ── content ── */
+.content{flex:1;padding:28px 32px;overflow-y:auto;display:flex;gap:24px;align-items:flex-start}
+.left-col{flex:1;display:flex;flex-direction:column;gap:20px}
+.right-col{width:280px;display:flex;flex-direction:column;gap:16px}
+
+/* ── cards ── */
+.card{background:#161b27;border:1px solid #1e2535;border-radius:16px;padding:24px}
+.card h3{font-size:15px;font-weight:700;margin-bottom:16px;color:#e2e8f0}
+
+/* ── teacher settings panel ── */
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #1e2535}
+.settings-row:last-child{border-bottom:none}
+.settings-row label{font-size:13px;color:#94a3b8;font-weight:500}
+.toggle{position:relative;width:44px;height:24px}
+.toggle input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:#374151;border-radius:99px;cursor:pointer;transition:.3s}
+.slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:white;border-radius:50%;transition:.3s}
+.toggle input:checked+.slider{background:#7c3aed}
+.toggle input:checked+.slider:before{transform:translateX(20px)}
+select.mode-select{background:#0f1117;border:1px solid #374151;color:#e2e8f0;border-radius:8px;padding:6px 10px;font-size:13px;font-family:inherit;cursor:pointer}
+select.mode-select:focus{outline:none;border-color:#7c3aed}
+
+/* ── poll card ── */
+#poll-card{background:linear-gradient(135deg,#7c3aed,#a855f7);border-radius:16px;padding:28px;color:white;position:relative;overflow:hidden}
+#poll-card::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:rgba(255,255,255,.06);border-radius:50%}
+.timer-ring{width:80px;height:80px;border-radius:50%;border:4px solid rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;position:relative}
+.timer-ring span{font-size:28px;font-weight:700}
+.q-text{font-size:18px;font-weight:700;text-align:center;margin-bottom:20px;line-height:1.4}
+.options{display:grid;gap:10px}
+.opt-btn{padding:14px 18px;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.2);border-radius:12px;color:white;font-size:14px;font-weight:600;cursor:pointer;text-align:left;transition:.2s;display:flex;align-items:center;gap:12px}
+.opt-btn:hover:not(:disabled){background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.5)}
+.opt-btn.selected{background:rgba(255,255,255,.28);border-color:#ffd700;box-shadow:0 0 0 3px rgba(255,215,0,.2)}
+.opt-btn:disabled{opacity:.6;cursor:default}
+.opt-label{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.submit-btn{margin-top:16px;width:100%;padding:14px;background:white;color:#7c3aed;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;transition:.2s}
+.submit-btn:hover:not(:disabled){opacity:.9;transform:translateY(-1px)}
+.submit-btn:disabled{opacity:.5;cursor:default;transform:none}
+
+/* ── detection log ── */
+.log-area{background:#0f1117;border-radius:10px;padding:14px;font-size:12px;color:#64748b;min-height:90px;font-family:'Courier New',monospace;line-height:1.6;overflow-y:auto;max-height:160px}
+.log-area .log-entry{color:#10b981;margin-bottom:2px}
+.log-area .log-warn{color:#f59e0b}
+
+/* ── event pills ── */
+.events{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.pill{background:#1e2535;border:1px solid #374151;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;transition:.2s;color:#94a3b8}
+.pill:hover{border-color:#7c3aed;color:#a78bfa}
+.pill.active{border-color:#7c3aed;background:#2d1f6e;color:#a78bfa}
+
+/* ── blocked overlay ── */
+#blocked-overlay{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(4px)}
+#blocked-overlay.show{display:flex}
+.blocked-box{max-width:540px;text-align:center;background:linear-gradient(135deg,rgba(239,68,68,.18),rgba(220,38,38,.28));border:1px solid rgba(239,68,68,.4);border-radius:24px;padding:40px 36px;color:white;animation:popIn .35s cubic-bezier(.34,1.56,.64,1)}
+@keyframes popIn{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.blocked-icon{font-size:60px;margin-bottom:16px}
+.blocked-box h2{font-size:28px;font-weight:800;margin-bottom:10px}
+.blocked-box p{font-size:15px;line-height:1.6;opacity:.9;margin-bottom:6px}
+.outcome-msg{margin-top:12px;padding:12px 16px;background:rgba(255,255,255,.1);border-radius:10px;font-size:13px;font-weight:600}
+.dismiss-btn{margin-top:20px;padding:12px 28px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:10px;color:white;font-size:14px;font-weight:600;cursor:pointer;transition:.2s}
+.dismiss-btn:hover{background:rgba(255,255,255,.25)}
+
+/* ── alert banner ── */
+#alert-banner{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:8888;background:#f59e0b;color:#1f2937;padding:10px 20px;border-radius:10px;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:none;transition:opacity .3s}
+#alert-banner.show{display:block}
+
+/* ── teacher alert ── */
+#teacher-alert{background:linear-gradient(135deg,rgba(239,68,68,.15),rgba(220,38,38,.2));border:1px solid rgba(239,68,68,.35);border-radius:12px;padding:14px 16px;display:none;margin-top:8px;animation:fadeIn .3s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+#teacher-alert.show{display:block}
+#teacher-alert .ta-label{font-size:11px;font-weight:700;color:#f87171;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+#teacher-alert .ta-info{font-size:13px;color:#fca5a5}
+
+/* ── status dot ── */
+.status-dot{width:10px;height:10px;border-radius:50%;background:#10b981;display:inline-block;margin-right:6px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── mode badge ── */
+.mode-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:700}
+.mode-badge.auto{background:rgba(239,68,68,.2);color:#f87171;border:1px solid rgba(239,68,68,.3)}
+.mode-badge.close{background:rgba(251,146,60,.2);color:#fb923c;border:1px solid rgba(251,146,60,.3)}
+.mode-badge.mark{background:rgba(250,204,21,.2);color:#fbbf24;border:1px solid rgba(250,204,21,.3)}
+.mode-badge.off{background:rgba(100,116,139,.2);color:#94a3b8;border:1px solid rgba(100,116,139,.3)}
+
+/* ── stats ── */
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #1e2535;font-size:13px}
+.stat-row:last-child{border-bottom:none}
+.stat-row .label{color:#64748b}
+.stat-row .val{color:#e2e8f0;font-weight:600}
+</style>
+</head>
+<body>
+
+<div id="alert-banner">⚠️ Poll started — answer now! 30s timer</div>
+
+<!-- Blocked Overlay -->
+<div id="blocked-overlay">
+  <div class="blocked-box">
+    <div class="blocked-icon">⚠️</div>
+    <h2>Poll Closed</h2>
+    <p>Copying questions is disabled during live polls.</p>
+    <p id="outcome-msg-text" class="outcome-msg"></p>
+    <button class="dismiss-btn" onclick="dismissBlocked()">Dismiss Demo</button>
+  </div>
+</div>
+
+<div class="shell">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <h2>⚡ Spandan</h2>
+    <a href="#" class="active">📋 Live Session</a>
+    <a href="#">📊 Leaderboard</a>
+    <a href="#">🏠 Dashboard</a>
+    <a href="#">👤 Profile</a>
+    <div style="flex:1"></div>
+    <div style="padding:10px 14px;background:#1e2535;border-radius:10px;font-size:12px;color:#64748b">
+      <span class="status-dot"></span>Connected
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <div class="main">
+    <header>
+      <div>
+        <h1>Room: DEMO-SPANDAN</h1>
+        <p>Copy Protection Mode — Interactive Demo</p>
+      </div>
+      <span class="badge" id="header-mode-badge">Mode: Auto-Submit</span>
+    </header>
+
+    <div class="content">
+      <!-- Left column: Poll + Log -->
+      <div class="left-col">
+
+        <!-- Teacher Control Panel -->
+        <div class="card">
+          <h3>🎛️ Teacher Settings (Controls)</h3>
+          <div class="settings-row">
+            <label>Copy Protection Enabled</label>
+            <label class="toggle">
+              <input type="checkbox" id="cp-toggle" checked onchange="onCpToggle()"/>
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="settings-row" id="action-row">
+            <label>Action on Detect</label>
+            <select class="mode-select" id="cp-action" onchange="onActionChange()">
+              <option value="auto-submit">Auto-Submit Answer</option>
+              <option value="close-poll-only">Close Poll Only</option>
+              <option value="mark-not-submitted">Mark Not Submitted</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <label>Current Mode</label>
+            <span class="mode-badge auto" id="current-mode-badge">🔴 Auto-Submit</span>
+          </div>
+
+          <!-- Teacher copy-protection alert -->
+          <div id="teacher-alert">
+            <div class="ta-label">🚨 Copy Protection Alert</div>
+            <div class="ta-info" id="teacher-alert-text"></div>
+          </div>
+        </div>
+
+        <!-- Poll Card (Student View) -->
+        <div id="poll-card">
+          <div style="text-align:center;margin-bottom:18px">
+            <div class="timer-ring">
+              <span id="timer-val">30</span>
+            </div>
+            <p style="font-size:12px;opacity:.8">seconds remaining</p>
+          </div>
+
+          <p style="font-size:11px;opacity:.7;text-align:center;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">Question 1 of 3</p>
+          <div class="q-text" id="q-text">
+            Which data structure uses LIFO (Last In, First Out) order?
+          </div>
+
+          <div class="options" id="options-grid">
+            <button class="opt-btn" onclick="selectOpt(0)"><span class="opt-label">A</span>Queue</button>
+            <button class="opt-btn" onclick="selectOpt(1)"><span class="opt-label">B</span>Stack</button>
+            <button class="opt-btn" onclick="selectOpt(2)"><span class="opt-label">C</span>Linked List</button>
+            <button class="opt-btn" onclick="selectOpt(3)"><span class="opt-label">D</span>Binary Tree</button>
+          </div>
+
+          <button class="submit-btn" id="submit-btn" onclick="submitAnswer()" disabled>Submit Answer</button>
+
+          <div id="submitted-msg" style="display:none;text-align:center;margin-top:14px;font-size:14px;font-weight:600;opacity:.9">
+            ✅ Answer Submitted!
+          </div>
+        </div>
+
+        <!-- Simulate Copy Events -->
+        <div class="card">
+          <h3>🧪 Simulate Copy Attempt (Student Actions)</h3>
+          <p style="font-size:13px;color:#64748b;margin-bottom:12px">Click any button below to simulate what happens when a student tries to copy question content:</p>
+          <div class="events">
+            <button class="pill" onclick="simulateCopy('Ctrl+C Shortcut')">⌨️ Ctrl+C</button>
+            <button class="pill" onclick="simulateCopy('Right-click')">🖱️ Right-click</button>
+            <button class="pill" onclick="simulateCopy('Browser Copy')">📋 Copy Event</button>
+            <button class="pill" onclick="simulateCopy('Cut / Clipboard')">✂️ Cut Event</button>
+            <button class="pill" onclick="simulateCopy('Before Copy')">🔍 BeforeCopy</button>
+          </div>
+          <p style="font-size:11px;color:#374151;margin-top:10px">* All these events are monitored on the real poll container in the live app.</p>
+        </div>
+      </div>
+
+      <!-- Right column -->
+      <div class="right-col">
+        <!-- Status -->
+        <div class="card">
+          <h3>📊 Session Stats</h3>
+          <div class="stat-row"><span class="label">Participants</span><span class="val">24</span></div>
+          <div class="stat-row"><span class="label">Answered</span><span class="val" id="stat-answered">0</span></div>
+          <div class="stat-row"><span class="label">Violations</span><span class="val" style="color:#f87171" id="stat-violations">0</span></div>
+          <div class="stat-row"><span class="label">Protection</span><span class="val" id="stat-protection" style="color:#10b981">Active</span></div>
+        </div>
+
+        <!-- Detection Log -->
+        <div class="card">
+          <h3>🔍 Detection Log</h3>
+          <div class="log-area" id="detection-log">
+            <span style="color:#374151">Waiting for events...</span>
+          </div>
+        </div>
+
+        <!-- How it works -->
+        <div class="card">
+          <h3>ℹ️ How Copy Protection Works</h3>
+          <div style="font-size:12px;color:#64748b;line-height:1.7">
+            <p>📡 Monitors: <strong style="color:#a78bfa">copy, cut, contextmenu, keydown (Ctrl+C), beforecopy</strong> events</p>
+            <br/>
+            <p>🎯 Scoped to the poll container only — won't block normal page actions</p>
+            <br/>
+            <p><strong style="color:#f87171">Auto-Submit</strong> — submits current selection immediately</p>
+            <p><strong style="color:#fb923c">Close Poll</strong> — removes question, no submission</p>
+            <p><strong style="color:#fbbf24">Mark Not Submitted</strong> — records violation, no answer saved</p>
+            <br/>
+            <p>📢 Teacher receives real-time socket alert with student name + method</p>
+          </div>
+        </div>
+
+        <!-- Reset -->
+        <button onclick="resetDemo()" style="width:100%;padding:12px;background:#1e2535;border:1px solid #374151;border-radius:12px;color:#94a3b8;font-size:13px;font-weight:600;cursor:pointer;transition:.2s" onmouseover="this.style.borderColor='#7c3aed'" onmouseout="this.style.borderColor='#374151'">
+          🔄 Reset Demo
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let selectedOpt = null;
+let submitted = false;
+let blocked = false;
+let timerVal = 30;
+let timerInterval = null;
+let violations = 0;
+let answered = 0;
+let cpEnabled = true;
+let cpAction = 'auto-submit';
+
+function startTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  timerVal = 30;
+  document.getElementById('timer-val').textContent = timerVal;
+  timerInterval = setInterval(() => {
+    if (timerVal <= 1) {
+      clearInterval(timerInterval);
+      document.getElementById('timer-val').textContent = '0';
+      return;
+    }
+    timerVal--;
+    document.getElementById('timer-val').textContent = timerVal;
+  }, 1000);
+}
+
+function selectOpt(idx) {
+  if (submitted || blocked) return;
+  selectedOpt = idx;
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach((b, i) => {
+    b.classList.toggle('selected', i === idx);
+  });
+  document.getElementById('submit-btn').disabled = false;
+}
+
+function submitAnswer() {
+  if (submitted || selectedOpt === null) return;
+  submitted = true;
+  answered++;
+  document.getElementById('stat-answered').textContent = answered;
+  document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+  document.getElementById('submit-btn').style.display = 'none';
+  document.getElementById('submitted-msg').style.display = 'block';
+  addLog('✅ Answer submitted by student', 'entry');
+}
+
+function simulateCopy(method) {
+  if (blocked) return;
+
+  if (!cpEnabled) {
+    addLog(`ℹ️ Copy attempt ignored — protection is OFF (${method})`, 'warn');
+    return;
+  }
+
+  addLog(`🚨 Detected: ${method}`, 'warn');
+  violations++;
+  document.getElementById('stat-violations').textContent = violations;
+
+  // Show teacher alert
+  const teacherText = `Student "Demo User" attempted to copy via ${method} on Question 1`;
+  document.getElementById('teacher-alert-text').textContent = teacherText;
+  const ta = document.getElementById('teacher-alert');
+  ta.classList.add('show');
+  setTimeout(() => ta.classList.remove('show'), 7000);
+
+  let outcomeMsg = '';
+
+  if (cpAction === 'auto-submit') {
+    if (selectedOpt !== null && !submitted) {
+      submitted = true;
+      answered++;
+      document.getElementById('stat-answered').textContent = answered;
+      document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+      document.getElementById('submit-btn').style.display = 'none';
+      document.getElementById('submitted-msg').style.display = 'block';
+      addLog('⚡ Auto-submitted current selection', 'entry');
+    }
+    outcomeMsg = 'Your response has been submitted according to teacher settings.';
+    triggerBlocked(outcomeMsg);
+  } else if (cpAction === 'close-poll-only') {
+    outcomeMsg = 'The poll has been closed for you.';
+    triggerBlocked(outcomeMsg);
+  } else if (cpAction === 'mark-not-submitted') {
+    outcomeMsg = 'Your response was not submitted according to teacher settings.';
+    triggerBlocked(outcomeMsg);
+  }
+}
+
+function triggerBlocked(msg) {
+  blocked = true;
+  clearInterval(timerInterval);
+  document.getElementById('outcome-msg-text').textContent = msg;
+  document.getElementById('blocked-overlay').classList.add('show');
+  addLog(`🔒 Poll closed — ${msg}`, 'entry');
+}
+
+function dismissBlocked() {
+  document.getElementById('blocked-overlay').classList.remove('show');
+}
+
+function addLog(msg, type) {
+  const log = document.getElementById('detection-log');
+  const now = new Date().toLocaleTimeString();
+  const line = document.createElement('div');
+  line.className = type === 'warn' ? 'log-warn' : 'log-entry';
+  line.textContent = `[${now}] ${msg}`;
+  // Clear placeholder
+  if (log.querySelector('span')) log.innerHTML = '';
+  log.appendChild(line);
+  log.scrollTop = log.scrollHeight;
+}
+
+function onCpToggle() {
+  cpEnabled = document.getElementById('cp-toggle').checked;
+  document.getElementById('stat-protection').textContent = cpEnabled ? 'Active' : 'OFF';
+  document.getElementById('stat-protection').style.color = cpEnabled ? '#10b981' : '#ef4444';
+  updateBadge();
+  addLog(cpEnabled ? '🛡️ Copy protection enabled' : '🔓 Copy protection disabled', cpEnabled ? 'entry' : 'warn');
+}
+
+function onActionChange() {
+  cpAction = document.getElementById('cp-action').value;
+  updateBadge();
+  addLog(`⚙️ Action changed to: ${cpAction}`, 'entry');
+}
+
+function updateBadge() {
+  const badge = document.getElementById('current-mode-badge');
+  const hdr = document.getElementById('header-mode-badge');
+  badge.className = 'mode-badge';
+  if (!cpEnabled) {
+    badge.className += ' off'; badge.textContent = '⚫ Disabled';
+    hdr.textContent = 'Protection: OFF';
+  } else if (cpAction === 'auto-submit') {
+    badge.className += ' auto'; badge.textContent = '🔴 Auto-Submit';
+    hdr.textContent = 'Mode: Auto-Submit';
+  } else if (cpAction === 'close-poll-only') {
+    badge.className += ' close'; badge.textContent = '🟠 Close Poll';
+    hdr.textContent = 'Mode: Close Poll Only';
+  } else {
+    badge.className += ' mark'; badge.textContent = '🟡 Mark Not Submitted';
+    hdr.textContent = 'Mode: Mark Not Submitted';
+  }
+}
+
+function resetDemo() {
+  blocked = false; submitted = false; selectedOpt = null;
+  document.getElementById('blocked-overlay').classList.remove('show');
+  document.querySelectorAll('.opt-btn').forEach(b => { b.disabled = false; b.classList.remove('selected'); });
+  document.getElementById('submit-btn').disabled = true;
+  document.getElementById('submit-btn').style.display = '';
+  document.getElementById('submitted-msg').style.display = 'none';
+  document.getElementById('detection-log').innerHTML = '<span style="color:#374151">Waiting for events...</span>';
+  document.getElementById('teacher-alert').classList.remove('show');
+  violations = 0; answered = 0;
+  document.getElementById('stat-violations').textContent = '0';
+  document.getElementById('stat-answered').textContent = '0';
+  startTimer();
+  addLog('🔄 Demo reset', 'entry');
+}
+
+// Boot
+startTimer();
+// Show poll banner briefly
+setTimeout(() => {
+  const b = document.getElementById('alert-banner');
+  b.classList.add('show');
+  setTimeout(() => b.classList.remove('show'), 4000);
+}, 500);
+
+// Block real copy/right-click on the poll card to mirror actual behavior
+const pollCard = document.getElementById('poll-card');
+pollCard.addEventListener('copy', e => { e.preventDefault(); simulateCopy('Browser Copy'); });
+pollCard.addEventListener('cut', e => { e.preventDefault(); simulateCopy('Cut / Clipboard'); });
+pollCard.addEventListener('contextmenu', e => { e.preventDefault(); simulateCopy('Right-click'); });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey||e.metaKey) && (e.key==='c'||e.key==='C')) {
+    const sel = window.getSelection()?.toString()||'';
+    if (sel && (document.getElementById('q-text').textContent.includes(sel) || sel.length>5)) {
+      e.preventDefault(); simulateCopy('Ctrl+C Shortcut');
+    }
+  }
+});
+</script>
+</body>
+</html>
